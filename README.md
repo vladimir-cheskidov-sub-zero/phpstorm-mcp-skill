@@ -36,7 +36,8 @@ The core defaults are:
 
 - bootstrap real PHP project context before non-trivial edits
 - prefer inspections and exact quick fixes over diagnostic guesswork
-- prefer semantic rename over text replacement for identifiers
+- prefer semantic rename over low-level text patching for identifiers
+- use `apply_patch` only for bounded local edits after semantic narrowing
 - prefer structural search over regex for syntax-shaped PHP migrations
 - audit strings, templates, route names, service IDs, config keys, and docs after semantic refactors
 - validate behavior changes with tests or run configurations, not `build_project` alone
@@ -46,7 +47,7 @@ The core defaults are:
 
 - [`phpstorm-mcp-workflows/SKILL.md`](phpstorm-mcp-workflows/SKILL.md): normative workflow and guardrails.
 - [`phpstorm-mcp-workflows/references/playbook.md`](phpstorm-mcp-workflows/references/playbook.md): expanded tool-choice guidance and workflow recipes.
-- [`phpstorm-mcp-workflows/references/toolset-2026-1.md`](phpstorm-mcp-workflows/references/toolset-2026-1.md): observational notes about public docs, tested builds, and optional exposed capabilities.
+- [`phpstorm-mcp-workflows/references/toolset-2026-1.md`](phpstorm-mcp-workflows/references/toolset-2026-1.md): observational notes about public docs, tested IDE and MCP Server plugin versions, and optional exposed capabilities.
 - [`phpstorm-mcp-workflows/references/frameworks/laravel.md`](phpstorm-mcp-workflows/references/frameworks/laravel.md): optional Laravel overlay.
 - [`phpstorm-mcp-workflows/references/capabilities/database.md`](phpstorm-mcp-workflows/references/capabilities/database.md): optional database overlay.
 - [`phpstorm-mcp-workflows/references/capabilities/debugging.md`](phpstorm-mcp-workflows/references/capabilities/debugging.md): optional Xdebug/runtime-debugging overlay.
@@ -117,8 +118,15 @@ The installer rejects empty, relative, and root destination paths. It also refus
 
 ## Tested With
 
-- PhpStorm 2026.1.1
-- Build `PS-261.23567.149`
+- PhpStorm 2026.1.4
+- Build `PS-261.26222.71`
+- MCP Server plugin `261.23567.174`
+
+## Current Adaptation Snapshot
+
+- Verified on 2026-07-04 against the local PhpStorm 2026.1.4 installation and MCP Server plugin `261.23567.174`
+- Current observed server-side tool count: 74
+- Current observed delta versus the earlier 2026.1.1 capture: `apply_patch`
 
 PhpStorm MCP tool exposure still varies by IDE build, enabled plugins, and allow-list settings such as `idea_mcp_allowed_tools`. The skill therefore treats the tools exposed in the current session as the source of truth.
 

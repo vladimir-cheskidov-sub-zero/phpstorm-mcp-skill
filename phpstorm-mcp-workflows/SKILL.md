@@ -22,9 +22,10 @@ Use this skill when PhpStorm MCP should be the source of truth for PHP project c
 - For PHP code, ask the strongest question first: framework-aware tools, `get_inspections`, `search_symbol`, `get_symbol_info`, or `search_structural` before `read_file`, `search_text`, or regex.
 - Prefer semantic tools over text tools for code: `search_symbol` -> `get_symbol_info` -> `read_file`.
 - Prefer lower-level PhpStorm MCP tools such as `read_file`, `search_file`, `search_text`, and `search_regex` over external shell or filesystem tools when both can solve the task with similar effort.
+- For bounded textual edits after semantic narrowing, prefer `apply_patch` for multi-hunk local changes and `replace_text_in_file` for exact literal substitutions.
 - Prefer `get_inspections` over ad-hoc guessing.
 - Use `apply_quick_fix` only after selecting an exact quick fix from `get_inspections`.
-- Prefer `rename_refactoring` over `replace_text_in_file` for identifiers.
+- Prefer `rename_refactoring` over `replace_text_in_file` or `apply_patch` for identifiers.
 - Prefer `search_structural` over regex when the target is a PHP code shape.
 - Treat external CLI search or read tooling as fallback only when PhpStorm MCP lacks the capability or is materially less effective.
 - For high-volume batches, use MCP for bootstrap, representative sampling, inspections, and disputed cases rather than every identical occurrence.
@@ -85,7 +86,7 @@ Use this skill when PhpStorm MCP should be the source of truth for PHP project c
 
 1. `search_structural` or, if absent, `search_regex`
 2. Inspect representative hits with `read_file`
-3. Make the smallest safe edit: quick fix, targeted replace, or refactor
+3. Make the smallest safe edit: quick fix, `apply_patch`, targeted replace, or refactor
 4. Re-run inspections and build
 5. Escalate to reusable inspection tooling only when repetition is high
 
@@ -128,7 +129,7 @@ Use the narrowest validation that can still catch the likely failure mode.
 
 ## Guardrails
 
-- Never text-replace an identifier if `rename_refactoring` can do it.
+- Never use `replace_text_in_file` or `apply_patch` to rename an identifier if `rename_refactoring` can do it.
 - Never start PHP code investigation with text search, regex, or file reads if a semantic or framework-aware PhpStorm path can answer it first.
 - Never bypass equivalent PhpStorm MCP readers or searchers with external shell tooling unless the IDE path is unavailable or materially less effective.
 - Never treat `build_project` as enough validation for behavior changes.
