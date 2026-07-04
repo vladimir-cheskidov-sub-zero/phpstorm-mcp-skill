@@ -4,9 +4,10 @@ This reference is observational. It helps an agent reason about PhpStorm MCP cap
 
 ## Review Metadata
 
-- Tested IDE: PhpStorm 2026.1.1
-- Tested build: `PS-261.23567.149`
-- Session capture date: 2026-04-27
+- Tested IDE: PhpStorm 2026.1.4
+- Tested build: `PS-261.26222.71`
+- Tested MCP Server plugin: `261.23567.174`
+- Session capture date: 2026-07-04
 - Public baseline: JetBrains PhpStorm MCP Server documentation and PhpStorm 2026.1 release notes
 - Rule for agents: prefer the tools actually exposed in the current MCP session over this file
 
@@ -32,7 +33,7 @@ These public sources justify the repository's general MCP-first workflow, but th
 
 The tested session exposed general project and file tools such as:
 
-- `create_new_file`, `find_files_by_glob`, `find_files_by_name_keyword`, `get_all_open_file_paths`, `get_file_problems`, `get_project_dependencies`, `get_project_modules`, `get_repositories`, `get_run_configurations`, `list_directory_tree`, `open_file_in_editor`, `read_file`, `reformat_file`, `build_project`
+- `apply_patch`, `create_new_file`, `find_files_by_glob`, `find_files_by_name_keyword`, `get_all_open_file_paths`, `get_file_problems`, `get_file_text_by_path`, `get_project_dependencies`, `get_project_modules`, `get_repositories`, `get_run_configurations`, `list_directory_tree`, `open_file_in_editor`, `read_file`, `reformat_file`, `build_project`
 - `search_symbol`, `search_file`, `search_text`, `search_regex`, `search_in_files_by_text`, `search_in_files_by_regex`
 - `get_symbol_info`, `rename_refactoring`, `replace_text_in_file`
 - `execute_run_configuration`, `execute_terminal_command`
@@ -47,6 +48,13 @@ The same tested session exposed PHP-oriented tools such as:
 - `search_structural`
 - `search_ide_actions`
 - `invoke_ide_action`
+
+The same tested session exposed inspection-authoring helpers such as:
+
+- `generate_inspection_kts_api`
+- `generate_inspection_kts_examples`
+- `generate_psi_tree`
+- `run_inspection_kts`
 
 The same tested session exposed Xdebug-oriented tools such as:
 
@@ -76,6 +84,14 @@ Laravel-aware tools may appear in environments where Laravel Idea MCP capabiliti
 - `laravel_idea_generate_helper_code`
 
 Treat database, debugger, and framework-aware tool families as capability overlays. Load the matching overlay only after the project or task proves the need.
+
+## Observed Delta
+
+Compared with the earlier 2026.1.1 capture used in this repository, the 2026-07-04 session exposed one additional server-side tool:
+
+- `apply_patch`: applies either Codex `apply_patch` payloads or unified git diff text inside the project directory
+
+The same 2026-07-04 session exposed 74 tools in total.
 
 ## Practical Guidance
 

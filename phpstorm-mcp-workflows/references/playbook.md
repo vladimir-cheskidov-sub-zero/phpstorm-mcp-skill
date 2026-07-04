@@ -12,8 +12,9 @@ This reference is for choosing the smallest trustworthy PhpStorm MCP tool for PH
 
 1. Use the richest PhpStorm MCP answer available for PHP code first: framework-aware tools, `get_inspections`, `search_symbol`, `get_symbol_info`, `search_structural`, safe refactorings, or targeted IDE actions.
 2. If the target is already narrowed, use lower-level PhpStorm MCP readers and searchers such as `read_file`, `search_file`, `search_text`, or `search_regex`.
-3. Use non-PhpStorm tooling only as a fallback when MCP cannot answer the question or is materially less efficient for that specific step.
-4. For high-volume repeated work, batch stable MCP sequences through skill scripts and reserve interactive MCP calls for representative samples and exceptions.
+3. For bounded local edits after semantic narrowing, prefer `apply_patch` for multi-hunk changes and `replace_text_in_file` for exact literal substitutions.
+4. Use non-PhpStorm tooling only as a fallback when MCP cannot answer the question or is materially less efficient for that specific step.
+5. For high-volume repeated work, batch stable MCP sequences through skill scripts and reserve interactive MCP calls for representative samples and exceptions.
 
 Practical rule:
 
@@ -31,6 +32,7 @@ Practical rule:
 - The task is a file-level problem list: `get_inspections`
 - The task is a symbol rename: `rename_refactoring`
 - The task is a known inspection-backed fix: `apply_quick_fix`
+- The task is a bounded local text edit after semantic discovery: `apply_patch` for multi-hunk changes or `replace_text_in_file` for exact substitutions
 - The task is validation after semantic edits: `get_inspections` -> `build_project` -> tests or `execute_run_configuration`
 - The task clearly belongs to a known framework: read the matching file under `references/frameworks/`
 - The task needs database context: read `references/capabilities/database.md`
@@ -118,6 +120,7 @@ Capability overlays:
 - `get_inspections`: default diagnostic tool whenever quick fixes might matter
 - `get_file_problems`: lighter read-only diagnostics when quick-fix metadata is irrelevant
 - `apply_quick_fix`: requires the exact quick-fix name from `get_inspections`
+- `apply_patch`: bounded local edits after semantic discovery; useful for multi-hunk patch application, but not a substitute for semantic refactoring
 - `rename_refactoring`: default for identifiers; do not emulate rename with text replacement
 - `replace_text_in_file`: mechanical edits only after semantic discovery has bounded the target set
 - `search_ide_actions` and `invoke_ide_action`: fallback for refactorings with no dedicated MCP tool
@@ -187,7 +190,7 @@ Capability overlays:
 1. `search_structural`
 2. Inspect representative hits with `read_file`
 3. If repetition is high, consider `references/capabilities/custom-inspections.md`
-4. Apply the smallest edit that preserves behavior
+4. Apply the smallest edit that preserves behavior; prefer quick fixes or refactorings first, then `apply_patch` for bounded multi-hunk edits or `replace_text_in_file` for exact literals
 5. Re-run inspections and build
 6. Run behavior validation for public or framework-facing changes
 
@@ -277,6 +280,7 @@ Practical rule:
 - Starting with `search_regex` when `search_symbol` or `search_structural` would be safer
 - Starting with `read_file`, `search_text`, or external shell search when `get_inspections`, `search_symbol`, framework-aware tools, or `search_structural` could narrow the target first
 - Using `replace_text_in_file` to rename a symbol
+- Using `apply_patch` to rename a symbol when `rename_refactoring` is available
 - Using external CLI search or read commands before equivalent PhpStorm MCP tools without a clear efficiency reason
 - Stopping at `build_project` after a behavior change
 - Ignoring strings, templates, config keys, and docs after a semantic refactor
