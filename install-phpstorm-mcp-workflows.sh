@@ -3,11 +3,12 @@ set -euo pipefail
 
 skill_name="phpstorm-mcp-workflows"
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-repo_root="$(cd -- "${script_dir}/.." && pwd)"
+repo_root="${script_dir}"
 source_dir="${repo_root}/${skill_name}"
-codex_home="${CODEX_HOME:-${HOME}/.codex}"
-dest_root="${codex_home}/skills"
-dest_dir="${dest_root}/${skill_name}"
+target="codex"
+agent_name=""
+dest_root=""
+dest_dir=""
 dry_run=0
 check_only=0
 staging_root=""
@@ -16,16 +17,20 @@ backup_dir=""
 
 usage() {
   cat <<'EOF_USAGE'
-Usage: codex/install-codex-phpstorm-mcp-workflows.sh [--dry-run] [--check] [--dest DIR]
+Usage: install-phpstorm-mcp-workflows.sh [--target codex|claude] [--dry-run] [--check] [--dest DIR]
 
-Installs, updates, or verifies the phpstorm-mcp-workflows skill for Codex from
-this repository into $CODEX_HOME/skills (defaults to ~/.codex/skills).
+Installs, updates, or verifies the phpstorm-mcp-workflows skill from this
+repository for the selected agent:
+
+  codex   $CODEX_HOME/skills (defaults to ~/.codex/skills)
+  claude  $CLAUDE_CONFIG_DIR/skills (defaults to ~/.claude/skills)
 
 Options:
-  --dry-run   Print the planned install/update actions without changing anything.
-  --check     Verify that the installed skill matches this repository checkout.
-  --dest DIR  Override the destination skills directory. Must be absolute.
-  --help      Show this help message.
+  --target NAME  Agent to install for: codex (default) or claude.
+  --dry-run      Print the planned install/update actions without changing anything.
+  --check        Verify that the installed skill matches this repository checkout.
+  --dest DIR     Override the destination skills directory. Must be absolute.
+  --help         Show this help message.
 EOF_USAGE
 }
 
@@ -145,14 +150,39 @@ on_error() {
 }
 
 inject_failure_after_backup() {
-  if [[ "${CODEX_PHPSTORM_MCP_INSTALL_FAIL_AFTER_BACKUP:-0}" == "1" ]]; then
+  if [[ "${PHPSTORM_MCP_INSTALL_FAIL_AFTER_BACKUP:-0}" == "1" ]]; then
     printf 'Error: Injected failure after backup.\n' >&2
     return 1
   fi
 }
 
+resolve_target() {
+  case "${target}" in
+    codex)
+      agent_name="Codex"
+      [[ -n "${dest_root}" ]] || dest_root="${CODEX_HOME:-${HOME}/.codex}/skills"
+      ;;
+    claude)
+      agent_name="Claude Code"
+      [[ -n "${dest_root}" ]] || dest_root="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}/skills"
+      ;;
+    *)
+      fail "Unknown target: ${target} (expected codex or claude)"
+      ;;
+  esac
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --target)
+      [[ $# -ge 2 ]] || fail "Missing value for --target"
+      target="$2"
+      shift 2
+      ;;
+    --target=*)
+      target="${1#--target=}"
+      shift
+      ;;
     --dry-run)
       dry_run=1
       shift
@@ -180,6 +210,7 @@ done
 [[ -d "${source_dir}" ]] || fail "Skill source directory not found: ${source_dir}"
 [[ -f "${source_dir}/SKILL.md" ]] || fail "Missing SKILL.md in ${source_dir}"
 
+resolve_target
 validate_destination
 
 if [[ "${check_only}" -eq 1 ]]; then
@@ -193,7 +224,7 @@ else
   action="Installing"
 fi
 
-log "${action} ${skill_name}"
+log "${action} ${skill_name} for ${agent_name}"
 log "Source: ${source_dir}"
 log "Destination: ${dest_dir}"
 
@@ -232,4 +263,4 @@ revision="$(source_revision)"
 if [[ -n "${revision}" ]]; then
   log "Source revision: ${revision}"
 fi
-log "Restart Codex to pick up the updated skill."
+log "Restart ${agent_name} to pick up the updated skill."

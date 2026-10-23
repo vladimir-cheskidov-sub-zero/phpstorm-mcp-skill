@@ -2,27 +2,30 @@
 
 Give coding agents PhpStorm's semantic navigation, inspections, structural search, and safe refactorings instead of forcing them to operate like plain text editors.
 
-This repository packages a Codex skill named `phpstorm-mcp-workflows`. Its purpose is narrow: improve the quality of agent work on PHP projects by making PhpStorm MCP the default path for project context, diagnostics, refactoring, and validation.
+This repository packages an agent skill named `phpstorm-mcp-workflows` for Codex and Claude Code. Its purpose is narrow: improve the quality of agent work on PHP projects by making PhpStorm MCP the default path for project context, diagnostics, refactoring, and validation.
 
 ## Quick Start
 
-1. Enable PhpStorm MCP in PhpStorm under Settings | Tools | MCP Server.
-2. Install or update the skill for Codex:
+1. Enable PhpStorm MCP in PhpStorm under Settings | Tools | MCP Server and connect it to your agent.
+2. Install or update the skill for your agent (`--target` defaults to `codex`):
 
    ```bash
-   ./codex/install-codex-phpstorm-mcp-workflows.sh
+   ./install-phpstorm-mcp-workflows.sh --target codex
+   ./install-phpstorm-mcp-workflows.sh --target claude
    ```
 
-3. Verify that the installed Codex copy matches this checkout:
+   Codex skills go to `$CODEX_HOME/skills` (default `~/.codex/skills`); Claude Code skills go to `$CLAUDE_CONFIG_DIR/skills` (default `~/.claude/skills`).
+
+3. Verify that the installed copy matches this checkout:
 
    ```bash
-   ./codex/install-codex-phpstorm-mcp-workflows.sh --check
+   ./install-phpstorm-mcp-workflows.sh --target claude --check
    ```
 
-4. Restart Codex so the updated skill is loaded.
-5. Ask the agent to use `$phpstorm-mcp-workflows` for PHP navigation, inspections, refactoring, migrations, or validation.
+4. Restart the agent so the updated skill is loaded.
+5. Use the skill for PHP navigation, inspections, refactoring, migrations, or validation: in Codex ask for `$phpstorm-mcp-workflows`; in Claude Code the skill is picked up from its description or invoked explicitly with `/phpstorm-mcp-workflows`.
 
-For non-Codex agent setups, expose the `phpstorm-mcp-workflows/` directory through the platform's skill or prompt mechanism. The OpenAI-compatible interface metadata lives in [`phpstorm-mcp-workflows/agents/openai.yaml`](phpstorm-mcp-workflows/agents/openai.yaml).
+For other agent setups, expose the `phpstorm-mcp-workflows/` directory through the platform's skill or prompt mechanism. The OpenAI-compatible interface metadata lives in [`phpstorm-mcp-workflows/agents/openai.yaml`](phpstorm-mcp-workflows/agents/openai.yaml).
 
 ## What the Skill Changes
 
@@ -58,7 +61,7 @@ The core defaults are:
 - [`phpstorm-mcp-workflows/scripts/mcp-tool.php`](phpstorm-mcp-workflows/scripts/mcp-tool.php): one-off MCP tool caller and exposed-tool lister.
 - [`phpstorm-mcp-workflows/scripts/phpstorm-project-bootstrap.php`](phpstorm-mcp-workflows/scripts/phpstorm-project-bootstrap.php): batched PHP project bootstrap for field work.
 - [`phpstorm-mcp-workflows/scripts/phpstorm-batch-inspections.php`](phpstorm-mcp-workflows/scripts/phpstorm-batch-inspections.php): batched `get_inspections` runner for known file lists.
-- [`codex/install-codex-phpstorm-mcp-workflows.sh`](codex/install-codex-phpstorm-mcp-workflows.sh): Codex installer, updater, and installed-copy verifier.
+- [`install-phpstorm-mcp-workflows.sh`](install-phpstorm-mcp-workflows.sh): Codex and Claude Code installer, updater, and installed-copy verifier.
 
 ## Context Model
 
@@ -96,22 +99,24 @@ Use `phpstorm-mcp-workflows/scripts/mcp-tool.php --tool <name> --args-json '{...
 
 ## Install Options
 
+Select the agent with `--target codex` (default) or `--target claude`. All options below work with either target.
+
 Preview without writing:
 
 ```bash
-./codex/install-codex-phpstorm-mcp-workflows.sh --dry-run
+./install-phpstorm-mcp-workflows.sh --target claude --dry-run
 ```
 
-Install into a custom absolute skills directory:
+Install into a custom absolute skills directory, for example a project-level Claude Code skills directory:
 
 ```bash
-./codex/install-codex-phpstorm-mcp-workflows.sh --dest /absolute/path/to/skills
+./install-phpstorm-mcp-workflows.sh --target claude --dest /absolute/path/to/project/.claude/skills
 ```
 
 Verify an installed copy:
 
 ```bash
-./codex/install-codex-phpstorm-mcp-workflows.sh --check --dest /absolute/path/to/skills
+./install-phpstorm-mcp-workflows.sh --target claude --check --dest /absolute/path/to/project/.claude/skills
 ```
 
 The installer rejects empty, relative, and root destination paths. It also refuses to replace an existing symlink at the target skill path.
