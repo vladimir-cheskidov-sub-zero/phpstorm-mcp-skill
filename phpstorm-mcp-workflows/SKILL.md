@@ -9,103 +9,93 @@ Use this skill when PhpStorm MCP should be the source of truth for PHP project c
 
 ## Reality Check
 
-- Prefer the tools actually exposed in the current session over any memorized inventory.
-- Tool exposure varies by IDE version, enabled plugins, and allow-list settings such as `idea_mcp_allowed_tools`.
-- Start from project context on non-trivial PHP tasks.
-- For PHP code, start with the richest PhpStorm answer available: framework-aware tools, semantic navigation, inspections, structural search, or IDE actions before low-level reads or text search.
-- When semantics are exhausted and low-level access is still needed, prefer PhpStorm MCP readers and searchers over shell commands or raw filesystem tooling when the cost is comparable.
-- Keep the base workflow framework-agnostic and capability-light. Load overlays only when the task or project proves they are needed.
+- Prefer the tools actually exposed in the current session over any memorized inventory. Exposure varies by IDE version, enabled plugins, and allow-lists such as `idea_mcp_allowed_tools`.
+- If a tool named here is unavailable, choose the next smallest safe tool and state the fallback explicitly.
+- Keep the base workflow framework-agnostic. Load overlays only when the task or project proves they are needed.
+
+## Decision Order
+
+1. Richest PhpStorm answer first: framework-aware tools, `get_inspections`, `search_symbol`, `get_symbol_info`, `analyze_calls`, `search_structural`, safe refactorings.
+2. After the target is narrowed: PhpStorm readers and searchers (`read_file` with `offset`/`limit`, `search_file`, `search_text`, `search_regex`).
+3. External shell or filesystem tooling only when PhpStorm MCP lacks the capability or is materially less effective.
+
+Before reading files or running text search to discover PHP structure, ask whether a semantic or framework-aware tool can narrow the scope first.
 
 ## Core Defaults
 
-- Bootstrap PHP project context first. For repeated field work, prefer `scripts/phpstorm-project-bootstrap.php` to run `get_php_project_config`, `get_composer_dependencies`, `get_project_modules`, `get_repositories`, and `get_run_configurations` in one MCP session.
-- For PHP code, ask the strongest question first: framework-aware tools, `get_inspections`, `search_symbol`, `get_symbol_info`, or `search_structural` before `read_file`, `search_text`, or regex.
-- Prefer semantic tools over text tools for code: `search_symbol` -> `get_symbol_info` -> `read_file`.
-- Prefer lower-level PhpStorm MCP tools such as `read_file`, `search_file`, `search_text`, and `search_regex` over external shell or filesystem tools when both can solve the task with similar effort.
-- For bounded textual edits after semantic narrowing, prefer `apply_patch` for multi-hunk local changes and `replace_text_in_file` for exact literal substitutions.
-- Prefer `get_inspections` over ad-hoc guessing.
-- Use `apply_quick_fix` only after selecting an exact quick fix from `get_inspections`.
-- Prefer `rename_refactoring` over `replace_text_in_file` or `apply_patch` for identifiers.
+- Bootstrap project context once per project per session before non-trivial edits; reuse the result instead of repeating it.
+- Use `analyze_calls` (`INCOMING_CALLS` / `OUTGOING_CALLS`) for caller and callee questions instead of usage, text, or regex search; get the FQN from `search_symbol` first.
+- Use `search_text` for non-code references only: strings, config keys, templates, docs.
 - Prefer `search_structural` over regex when the target is a PHP code shape.
-- Treat external CLI search or read tooling as fallback only when PhpStorm MCP lacks the capability or is materially less effective.
-- For high-volume batches, use MCP for bootstrap, representative sampling, inspections, and disputed cases rather than every identical occurrence.
-- Keep MCP endpoint settings in `config/mcp.php`; create or overwrite it with `scripts/configure-mcp.sh <mcp-url>` and do not hard-code the PhpStorm stream URL in scripts.
-- When a repeated MCP sequence costs multiple agent cycles, add a PHP 7.4-compatible script under `scripts/` and use it for the current batch.
-- If any helper script exits with an error, stop that execution path immediately, surface the script error, and give concrete remediation steps before continuing.
+- Use `get_inspections` before guessing; use `apply_quick_fix` only with an exact `quickFixes[].name` from it.
+- Use `rename_refactoring` for identifiers, never `apply_patch`.
+- Use `apply_patch` for bounded textual edits after semantic narrowing.
 - Inspect representative hits before bulk edits, even when the pattern looks obvious.
 - After semantic refactors, audit strings, templates, route names, service IDs, config keys, and docs with `search_text`.
-- For behavior changes, do not stop at `build_project`; run `execute_run_configuration` or the nearest project test path.
-- Use `search_ide_actions` and `invoke_ide_action` only when no dedicated MCP tool exists and the action context is likely to complete safely.
-- If a tool named here is unavailable, choose the next smallest safe tool and state the fallback explicitly.
+- Use `search_ide_actions` and `invoke_ide_action` only when no dedicated tool exists and the action is likely to complete without a modal dialog.
+- For high-volume batches, use MCP for bootstrap, representative sampling, inspections, and disputed cases rather than every identical occurrence.
+- Reformat only after logic is stable.
 
 ## Core Workflows
 
 ### Bootstrap a PHP project
 
-1. Prefer `scripts/phpstorm-project-bootstrap.php --project-path <path>` for field work.
-2. Otherwise call `get_php_project_config`
-3. `get_composer_dependencies`
-4. `get_project_modules` and `get_repositories`
-5. `get_run_configurations`
-6. If needed, `list_directory_tree` or `search_file` for entrypoints and config files
-7. If Composer packages or layout identify a framework, load the matching file under `references/frameworks/`
+1. Prefer `scripts/phpstorm-project-bootstrap.php --project-path <path>` (one MCP session for all calls below).
+2. Otherwise: `get_php_project_config` -> `get_composer_dependencies` -> `get_project_modules` and `get_repositories` -> `get_run_configurations`.
+3. If needed, `list_directory_tree` or `search_file` for entrypoints and config files.
+4. If Composer packages or layout identify a framework, load the matching file under `references/frameworks/`.
 
-### Investigate a symbol or code path
+If you do not know the PHP version, interpreter, or test entrypoint yet, you are not ready to refactor confidently.
 
-1. `search_symbol`
-2. `get_symbol_info`
-3. `read_file` around the narrowed declaration and key usages
-4. Use `search_text` only for non-code references
+### Investigate a symbol, code path, or type
 
-### Investigate a type or data-flow question
-
-1. `get_symbol_info`
-2. `get_inspections` if a diagnostic is involved
-3. `search_ide_actions` for `ExpressionTypeInfo`, `SliceBackward`, or `SliceForward` if no dedicated MCP tool answers the question directly
-4. `invoke_ide_action` only when the session already has a reliable editor and caret target at the expression; otherwise treat these IDE actions as manual-only fallback
-5. `read_file` or `search_structural` only after the semantic or IDE-assisted step has narrowed the target
+1. `search_symbol` (retry with `include_external=true` for vendor or SDK symbols)
+2. `get_symbol_info` at the position for declaration, signature, and inferred type
+3. `analyze_calls` for who calls it or what it calls
+4. `read_file` around the narrowed declaration and key call sites
+5. For data-flow questions no tool answers, `search_ide_actions` for `SliceBackward` / `SliceForward`; `invoke_ide_action` needs a reliable editor caret, otherwise treat these as manual-only
 
 ### Fix an inspection-driven issue
 
 1. `get_inspections`
-2. If a precise quick fix exists, `apply_quick_fix`
-3. Re-run `get_inspections`
-4. `build_project` on touched files when the change is meaningful
-5. Run behavior validation if the fix can affect runtime behavior
+2. `apply_quick_fix` if a precise quick fix exists, otherwise the smallest manual edit
+3. Re-run `get_inspections`, then follow the validation ladder
 
 ### Safe rename or bounded refactor
 
-1. Inspect the declaration and likely usages with semantic tools
-2. `rename_refactoring` for identifiers, or `search_ide_actions` before a dialog-driven refactor
-3. Re-run `get_inspections`
-4. `build_project`
-5. `search_text` for non-code references the semantic change may not cover
-6. Run behavior validation if a public API, framework entrypoint, or call pattern changed
+1. Inspect the declaration and callers with `search_symbol` and `analyze_calls`
+2. `rename_refactoring`, or the IDE action recipes in `references/playbook.md` for change signature, safe delete, extract, or inline
+3. Validation ladder for cross-file refactors, including the `search_text` audit
 
 ### Syntax-aware cleanup or migration
 
-1. `search_structural` or, if absent, `search_regex`
+1. `search_structural` (`get_structural_patterns` for known-working PHP patterns), or `search_regex` if absent
 2. Inspect representative hits with `read_file`
-3. Make the smallest safe edit: quick fix, `apply_patch`, targeted replace, or refactor
-4. Re-run inspections and build
-5. Escalate to reusable inspection tooling only when repetition is high
+3. Smallest safe edit: quick fix, refactoring, then `apply_patch`
+4. Validation ladder; escalate to `references/capabilities/custom-inspections.md` only when repetition is high
 
-### High-volume field automation
+## Validation Ladder
 
-1. Create or overwrite MCP connection settings with `scripts/configure-mcp.sh <mcp-url>`.
-2. Store only concrete local settings in `config/mcp.php`; keep `config/mcp.php.dist` as a placeholder template.
-3. Use `scripts/mcp-tool.php` for one-off direct tool calls from shell scripts.
-4. Use `scripts/phpstorm-project-bootstrap.php` for project bootstrap in one request cycle.
-5. Use `scripts/phpstorm-batch-inspections.php` to run `get_inspections` over a known file list in one MCP session.
-6. If a repeated MCP sequence is missing, add a small PHP 7.4-compatible script in `scripts/` instead of repeating manual tool calls.
-7. Keep scripts dry-run/reporting by default when they can mutate files or influence a batch decision.
+Use the narrowest validation that can still catch the likely failure mode.
 
-### Script failure handling
+- Static-only edit: `get_inspections`
+- Single-file semantic edit: `get_inspections` -> `build_project` on the file
+- Several touched files: `lint_files` -> `build_project` on touched files -> `search_text` audit for cross-file refactors
+- Behavior change: the above, then `execute_run_configuration`. With no suitable configuration, take a run point from `get_run_configurations(filePath)` and run it with `execute_run_configuration(filePath, line)`, or use the project test command.
 
-1. Treat any non-zero exit from `scripts/` helpers as a hard stop for that workflow branch.
-2. Report the original stderr or exception text instead of masking it with a fallback action.
-3. Give the smallest corrective action that can unblock the user, then resume only after that prerequisite is satisfied.
-4. If `config/mcp.php` is missing or contains unresolved placeholders, tell the user to run `scripts/configure-mcp.sh <mcp-url>` before retrying.
+`build_project` alone never validates a behavior change.
+
+## Helper Scripts
+
+Scripts under `scripts/` batch stable MCP sequences into one request cycle. They read the endpoint from `config/mcp.php`; never hard-code the PhpStorm stream URL.
+
+- `scripts/configure-mcp.sh <mcp-url>` creates `config/mcp.php` (`--force` overwrites); `config/mcp.php.dist` stays a placeholder template.
+- `scripts/mcp-tool.php --list-tools` prints the live toolset; `--tool <name> --args-json '{...}'` makes a one-off call.
+- `scripts/phpstorm-project-bootstrap.php --project-path <path>` runs the bootstrap sequence.
+- `scripts/phpstorm-batch-inspections.php --project-path <path> --files-json <file>` runs `get_inspections` over a file list when quick-fix metadata is needed; otherwise prefer `lint_files`.
+- When a repeated MCP sequence costs multiple agent cycles, add a PHP 7.4-compatible script under `scripts/`; keep it dry-run/reporting by default when it can mutate files.
+
+Any non-zero exit is a hard stop for that workflow branch: report the original stderr, give the smallest corrective action, and resume only after it is fixed. If `config/mcp.php` is missing or has unresolved placeholders, tell the user to run `scripts/configure-mcp.sh <mcp-url>`.
 
 ## Escalation Paths
 
@@ -115,28 +105,14 @@ Load additional references only when the task calls for them.
 - Database-assisted tasks: `references/capabilities/database.md`
 - Runtime-only debugging: `references/capabilities/debugging.md`
 - Large migration or repeated structural fixes: `references/capabilities/custom-inspections.md`
-- Detailed tool-choice tables and refactoring fallbacks: `references/playbook.md`
-- Version and documentation gap notes: `references/toolset-2026-1.md`
-
-## Validation Ladder
-
-Use the narrowest validation that can still catch the likely failure mode.
-
-- Static-only edit: `get_inspections`
-- Single-file semantic edit: `get_inspections` -> `build_project`
-- Cross-file rename or refactor: `get_inspections` on touched files -> `build_project` on touched files -> `search_text` audit
-- Behavior change: `get_inspections` -> `build_project` -> `execute_run_configuration` or project test command
+- Tool-by-tool choice, IDE action recipes, anti-patterns: `references/playbook.md`
+- Version drift and removed-tool replacements: `references/toolset-2026-2.md`
 
 ## Guardrails
 
-- Never use `replace_text_in_file` or `apply_patch` to rename an identifier if `rename_refactoring` can do it.
-- Never start PHP code investigation with text search, regex, or file reads if a semantic or framework-aware PhpStorm path can answer it first.
-- Never bypass equivalent PhpStorm MCP readers or searchers with external shell tooling unless the IDE path is unavailable or materially less effective.
-- Never treat `build_project` as enough validation for behavior changes.
+- Never start PHP code investigation with text search, regex, or file reads if a semantic or framework-aware path can answer it first.
+- Never bypass equivalent PhpStorm MCP readers or searchers with external shell tooling without a clear efficiency reason.
 - Never assume semantic refactoring covers strings, comments, templates, or config text.
-- Never default to regex for a symbol or syntax-shaped problem.
 - Never run mutating SQL through MCP unless the user intent and the target connection are both safe.
 - Do not assume `invoke_ide_action` can drive modal dialogs end-to-end.
 - Do not load framework or capability overlays speculatively.
-- Reformat only after logic is stable.
-- Prefer actual exposed tools over stale documentation snapshots.

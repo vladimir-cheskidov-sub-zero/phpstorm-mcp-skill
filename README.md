@@ -39,6 +39,7 @@ The core defaults are:
 
 - bootstrap real PHP project context before non-trivial edits
 - prefer inspections and exact quick fixes over diagnostic guesswork
+- use IDE call hierarchy (`analyze_calls`) instead of text search for caller and callee questions
 - prefer semantic rename over low-level text patching for identifiers
 - use `apply_patch` only for bounded local edits after semantic narrowing
 - prefer structural search over regex for syntax-shaped PHP migrations
@@ -49,8 +50,8 @@ The core defaults are:
 ## Repository Contents
 
 - [`phpstorm-mcp-workflows/SKILL.md`](phpstorm-mcp-workflows/SKILL.md): normative workflow and guardrails.
-- [`phpstorm-mcp-workflows/references/playbook.md`](phpstorm-mcp-workflows/references/playbook.md): expanded tool-choice guidance and workflow recipes.
-- [`phpstorm-mcp-workflows/references/toolset-2026-1.md`](phpstorm-mcp-workflows/references/toolset-2026-1.md): observational notes about public docs, tested IDE and MCP Server plugin versions, and optional exposed capabilities.
+- [`phpstorm-mcp-workflows/references/playbook.md`](phpstorm-mcp-workflows/references/playbook.md): tool-by-tool choice, IDE action recipes, and anti-patterns.
+- [`phpstorm-mcp-workflows/references/toolset-2026-2.md`](phpstorm-mcp-workflows/references/toolset-2026-2.md): observed tool inventory, tested IDE and plugin versions, and removed-tool replacements.
 - [`phpstorm-mcp-workflows/references/frameworks/laravel.md`](phpstorm-mcp-workflows/references/frameworks/laravel.md): optional Laravel overlay.
 - [`phpstorm-mcp-workflows/references/capabilities/database.md`](phpstorm-mcp-workflows/references/capabilities/database.md): optional database overlay.
 - [`phpstorm-mcp-workflows/references/capabilities/debugging.md`](phpstorm-mcp-workflows/references/capabilities/debugging.md): optional Xdebug/runtime-debugging overlay.
@@ -60,7 +61,7 @@ The core defaults are:
 - [`phpstorm-mcp-workflows/scripts/configure-mcp.sh`](phpstorm-mcp-workflows/scripts/configure-mcp.sh): local MCP config generator.
 - [`phpstorm-mcp-workflows/scripts/mcp-tool.php`](phpstorm-mcp-workflows/scripts/mcp-tool.php): one-off MCP tool caller and exposed-tool lister.
 - [`phpstorm-mcp-workflows/scripts/phpstorm-project-bootstrap.php`](phpstorm-mcp-workflows/scripts/phpstorm-project-bootstrap.php): batched PHP project bootstrap for field work.
-- [`phpstorm-mcp-workflows/scripts/phpstorm-batch-inspections.php`](phpstorm-mcp-workflows/scripts/phpstorm-batch-inspections.php): batched `get_inspections` runner for known file lists.
+- [`phpstorm-mcp-workflows/scripts/phpstorm-batch-inspections.php`](phpstorm-mcp-workflows/scripts/phpstorm-batch-inspections.php): batched `get_inspections` runner for known file lists when quick-fix metadata is needed.
 - [`install-phpstorm-mcp-workflows.sh`](install-phpstorm-mcp-workflows.sh): Codex and Claude Code installer, updater, and installed-copy verifier.
 
 ## Context Model
@@ -123,15 +124,15 @@ The installer rejects empty, relative, and root destination paths. It also refus
 
 ## Tested With
 
-- PhpStorm 2026.1.4
-- Build `PS-261.26222.71`
-- MCP Server plugin `261.23567.174`
+- PhpStorm 2026.2.3
+- Build `PS-262.10968.76`
+- Bundled MCP Server and Debugger MCP Toolset plugins `262.10968.76`
 
 ## Current Adaptation Snapshot
 
-- Verified on 2026-07-04 against the local PhpStorm 2026.1.4 installation and MCP Server plugin `261.23567.174`
-- Current observed server-side tool count: 74
-- Current observed delta versus the earlier 2026.1.1 capture: `apply_patch`
+- Verified on 2026-10-24 against the local PhpStorm 2026.2.3 installation
+- Current observed server-side tool count: 69
+- Delta versus 2026.1.4: added `analyze_calls`, `lint_files`, `git_status`, and database helpers; removed `replace_text_in_file`, `get_file_text_by_path`, `find_files_by_*`, `search_in_files_by_*`; the Xdebug family was replaced by the Debugger MCP Toolset API. Details in [`toolset-2026-2.md`](phpstorm-mcp-workflows/references/toolset-2026-2.md).
 
 PhpStorm MCP tool exposure still varies by IDE build, enabled plugins, and allow-list settings such as `idea_mcp_allowed_tools`. The skill therefore treats the tools exposed in the current session as the source of truth.
 

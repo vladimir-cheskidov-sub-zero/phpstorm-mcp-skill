@@ -244,7 +244,7 @@ final class SkillMcpClient
     private static function decodeJsonOrSse(string $raw): array
     {
         $trimmed = trim($raw);
-        if ($trimmed === '') {
+        if ($trimmed === '' || $trimmed === 'null') {
             return [];
         }
 

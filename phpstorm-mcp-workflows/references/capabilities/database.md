@@ -16,11 +16,14 @@ If those signals are absent, stay on the base workflow.
 
 1. `list_database_connections`
 2. `test_database_connection`
-3. `list_database_schemas`
+3. `list_database_schemas`; if a schema reports `isIntrospected: false` or looks stale, `introspect_schema`
 4. `list_schema_object_kinds`
 5. `list_schema_objects`
 6. `preview_table_data` or `get_database_object_description`
-7. `list_recent_sql_queries` only when recent IDE-side DB activity matters
+7. `fetch_query_result` with the returned `resultSetId` to page through larger results
+8. `list_recent_sql_queries` only when recent IDE-side DB activity matters
+
+If no suitable connection exists, `create_database_connection` (or `edit_database_connection`) only when the user asks for it or confirms the JDBC URL; never invent credentials.
 
 ## Default Safety Model
 
